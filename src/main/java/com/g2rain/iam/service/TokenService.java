@@ -39,6 +39,7 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import feign.FeignException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -746,11 +747,15 @@ public class TokenService {
 
     private TokenVo doGenerateToken(
         String applicationCode, TokenJWTPayload payload, boolean persistLoginToken) {
-        Map<String, Object> payloadClaims = jsonCodec.obj2map(payload);
         ECKey ecKey = tokenKeyManager.getActiveKey();
         if (Objects.isNull(ecKey)) {
             throw new BusinessException(SystemErrorCode.JWT_KEY_PAIR_NON_EXIST);
         }
+
+        if (Objects.nonNull(payload)) {
+            payload.setVisitorId(bindVisitor(payload));
+        }
+        Map<String, Object> payloadClaims = jsonCodec.obj2map(payload);
 
         try {
             // 获取密钥对标识
@@ -786,6 +791,43 @@ public class TokenService {
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             throw new BusinessException(SystemErrorCode.GENERATE_JWT_ERROR);
+        }
+    }
+
+    /**
+     * 解析当前客户端密钥在所属机构下的访客 ID，查询失败时保持 Token 签发可继续。
+     *
+     * @param payload 待签发的 Token 载荷
+     * @return 当前客户端密钥对应的访客 ID；不适用、未找到或查询失败时返回 {@code null}
+     * @since 2026/11/26
+     */
+    private Long bindVisitor(TokenJWTPayload payload) {
+        Long organId = payload.getOrganId();
+        String clientPublicKey = payload.getClientPublicKey();
+        if (SessionType.isAnonymous(payload.getSessionType())
+            || Objects.isNull(organId)
+            || organId <= 0L
+            || Strings.isBlank(clientPublicKey)) {
+            return null;
+        }
+
+        String thumbprint = IamUtils.thumbprint(clientPublicKey);
+        try {
+            Result<Long> result = loginTokenClient.findVisitorId(organId, thumbprint);
+            if (!result.isSuccess()) {
+                String reason = Strings.isNotBlank(result.getErrorCode())
+                    ? result.getErrorCode()
+                    : String.valueOf(result.getStatus());
+                log.warn("Basis visitor lookup failure for organId={} reason={}", organId, reason);
+                return null;
+            }
+            return result.getData();
+        } catch (BusinessException | FeignException exception) {
+            log.warn(
+                "Basis visitor lookup failed for organId={} reason={}",
+                organId, exception.getClass().getSimpleName()
+            );
+            return null;
         }
     }
 
