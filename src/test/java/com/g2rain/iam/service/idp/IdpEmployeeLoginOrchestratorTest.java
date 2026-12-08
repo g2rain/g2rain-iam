@@ -4,6 +4,7 @@ import com.g2rain.basis.dto.IdpEmployeeEnsureRequest;
 import com.g2rain.basis.vo.IdpEmployeeEnsureVo;
 import com.g2rain.basis.vo.IdpEnterpriseOrganResolveVo;
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.common.exception.ErrorKind;
 import com.g2rain.common.model.Result;
 import com.g2rain.iam.client.IdpEmployeeClient;
 import com.g2rain.iam.client.IdpEnterpriseOrganClient;
@@ -46,7 +47,7 @@ class IdpEmployeeLoginOrchestratorTest {
     void userWithoutOrganIsRejected() {
         IdpPrincipal principal = principal();
         when(idpAuthServiceRouter.resolvePassportId(principal, true)).thenReturn("11");
-        when(organClient.resolve(any())).thenReturn(Result.error("basis.40068", "not found"));
+        when(organClient.resolve(any())).thenReturn(Result.error(ErrorKind.NOT_FOUND, "basis.40068", "not found"));
 
         BusinessException ex = assertThrows(BusinessException.class,
             () -> orchestrator.resolvePassportForEmployeeLogin(principal, IdpLoginRole.USER, true));
@@ -77,7 +78,7 @@ class IdpEmployeeLoginOrchestratorTest {
     void adminWithoutOrganSkipsEnsure() {
         IdpPrincipal principal = principal();
         when(idpAuthServiceRouter.resolvePassportId(eq(principal), eq(true))).thenReturn("11");
-        when(organClient.resolve(any())).thenReturn(Result.error("basis.40068", "not found"));
+        when(organClient.resolve(any())).thenReturn(Result.error(ErrorKind.NOT_FOUND, "basis.40068", "not found"));
 
         assertEquals("11", orchestrator.resolvePassportForEmployeeLogin(principal, IdpLoginRole.ADMIN, true));
         verify(employeeClient, never()).ensure(any());

@@ -3,6 +3,7 @@ package com.g2rain.iam.service;
 import com.g2rain.common.enums.OrganType;
 import com.g2rain.common.enums.SessionType;
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.common.exception.ErrorKind;
 import com.g2rain.common.exception.SystemErrorCode;
 import com.g2rain.common.model.Result;
 import com.g2rain.common.web.ApplicationScope;
@@ -135,7 +136,7 @@ class TokenServiceMemberGrantTest {
     @Test
     void refreshAnonymousTokenPropagatesBasisRejection() {
         when(loginTokenClient.fetchAnonymousRefreshContext(5L, "app-cs", "jkt"))
-            .thenReturn(Result.error("basis.40081", "接入码不可用"));
+            .thenReturn(Result.error(ErrorKind.FAILED_PRECONDITION, "basis.40081", "接入码不可用"));
 
         assertThrows(BusinessException.class, () ->
             ReflectionTestUtils.invokeMethod(tokenService, "refreshAnonymousToken", anonymousBody(), "app-cs", "jkt"));

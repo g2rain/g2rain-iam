@@ -1,6 +1,7 @@
 package com.g2rain.iam.service.idp;
 
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.common.exception.ErrorKind;
 import com.g2rain.common.model.Result;
 import com.g2rain.iam.enums.IamErrorCode;
 import com.g2rain.iam.idp.IdpPrincipal;
@@ -97,7 +98,7 @@ class WeComIdpAuthServiceTest {
             .thenReturn(Optional.empty())
             .thenReturn(Optional.of("88"));
         when(idpPassportProvisioner.registerPassport(any(), any(), any()))
-            .thenReturn(Result.error("conflict", "conflict"));
+            .thenReturn(Result.error(ErrorKind.INVALID_ARGUMENT, "conflict", "conflict"));
 
         assertEquals("88", service.resolvePassportId(principal, true));
 
