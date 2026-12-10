@@ -1,22 +1,24 @@
 package com.g2rain.iam.dingtalk;
 
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.common.json.JsonCodec;
+import com.g2rain.common.json.JsonCodecFactory;
 import com.g2rain.common.utils.Strings;
 import com.g2rain.iam.config.DingTalkIamProperties;
 import com.g2rain.iam.enums.IamErrorCode;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -26,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -34,6 +37,7 @@ import java.util.function.Consumer;
  *
  * @author Alpha
  */
+@Slf4j
 public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapter {
 
     private static final String OAUTH_SCOPE_BROWSER = "openid Contact.User.Read";
@@ -42,18 +46,14 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
     private static final String OAUTH_SCOPE_SNS_QR_ONLY = "snsapi_login";
     private static final String SNS_SIGNATURE_MAC = "HmacSHA256";
 
-    private static final Logger log = LoggerFactory.getLogger(AbstractDingTalkLoginAdapter.class);
-
     protected final DingTalkIamProperties dingTalkIamProperties;
     private final RestClient restClient;
-    private final ObjectMapper objectMapper;
+    private static final JsonCodec JSON = JsonCodecFactory.instance();
 
     protected AbstractDingTalkLoginAdapter(DingTalkIamProperties dingTalkIamProperties,
-                                           @Qualifier("dingTalkRestClient") RestClient dingTalkRestClient,
-                                           ObjectMapper objectMapper) {
+                                           @Qualifier("dingTalkRestClient") RestClient dingTalkRestClient) {
         this.dingTalkIamProperties = dingTalkIamProperties;
         this.restClient = dingTalkRestClient;
-        this.objectMapper = objectMapper;
     }
 
     protected abstract String clientId();
@@ -179,10 +179,10 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
 
     private String jsonBody(Consumer<ObjectNode> fields, IamErrorCode failureCode) {
         try {
-            ObjectNode node = objectMapper.createObjectNode();
+            ObjectNode node = JsonNodeFactory.instance.objectNode();
             fields.accept(node);
-            return objectMapper.writeValueAsString(node);
-        } catch (Exception e) {
+            return Objects.requireNonNullElse(JSON.obj2str(node), "{}");
+        } catch (JacksonException e) {
             log.error("failed to jsonBody", e);
             throw new BusinessException(failureCode);
         }
@@ -235,14 +235,15 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
 
     private DingTalkPrincipal parseOAuthUserInfo(String userJson) {
         try {
-            JsonNode u = objectMapper.readTree(userJson);
+            JsonNode u = JSON.str2node(userJson);
+            if (Objects.isNull(u)) {
+                throw new BusinessException(IamErrorCode.DINGTALK_USERINFO_FAILED);
+            }
             String unionId = textAny(u, "unionId", "unionid");
             String openId = textAny(u, "openId", "openid");
             String nick = textAny(u, "nick", "name");
             return buildPrincipal(unionId, openId, resolveCorpId(textAny(u, "corpId", "corp_id")), nick, userJson);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             log.warn("[dingtalk-oauth] parse OAuth user failed bindMode={}", bindMode().name(), e);
             throw new BusinessException(IamErrorCode.DINGTALK_USERINFO_FAILED);
         }
@@ -250,7 +251,10 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
 
     private DingTalkPrincipal parseSnsUserInfo(String responseJson) {
         try {
-            JsonNode root = objectMapper.readTree(responseJson);
+            JsonNode root = JSON.str2node(responseJson);
+            if (Objects.isNull(root)) {
+                throw new BusinessException(IamErrorCode.DINGTALK_USERINFO_FAILED);
+            }
             assertSnsOk(root);
             JsonNode user = root.path("user_info");
             if (user.isMissingNode() || user.isNull()) {
@@ -264,9 +268,7 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
                 text(user, "nick"),
                 responseJson
             );
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             log.warn("[dingtalk-oauth] parse sns user failed bindMode={}", bindMode().name(), e);
             throw new BusinessException(IamErrorCode.DINGTALK_USERINFO_FAILED);
         }
@@ -321,15 +323,18 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
 
     private String extractAccessToken(String tokenJson) {
         try {
-            JsonNode root = objectMapper.readTree(tokenJson);
+            JsonNode root = JSON.str2node(tokenJson);
+            if (Objects.isNull(root)) {
+                throw new BusinessException(IamErrorCode.DINGTALK_TOKEN_EXCHANGE_FAILED);
+            }
             if (root.hasNonNull("accessToken")) {
-                return root.get("accessToken").asText();
+                return root.get("accessToken").asString();
             }
             if (root.hasNonNull("access_token")) {
-                return root.get("access_token").asText();
+                return root.get("access_token").asString();
             }
             log.warn("[dingtalk-oauth] token response missing accessToken bindMode={}", bindMode().name());
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             log.warn("[dingtalk-oauth] token response parse failed bindMode={}", bindMode().name(), e);
         }
         throw new BusinessException(IamErrorCode.DINGTALK_TOKEN_EXCHANGE_FAILED);
@@ -350,8 +355,8 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
     }
 
     private static String text(JsonNode node, String field) {
-        if (node != null && node.hasNonNull(field)) {
-            return node.get(field).asText();
+        if (Objects.nonNull(node) && node.hasNonNull(field)) {
+            return node.get(field).asString();
         }
         return "";
     }
@@ -371,7 +376,7 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
             return e.getResponseBodyAsString(StandardCharsets.UTF_8);
         } catch (Exception ignored) {
             byte[] raw = e.getResponseBodyAsByteArray();
-            return raw == null || raw.length == 0 ? "" : new String(raw, StandardCharsets.UTF_8);
+            return raw.length == 0 ? "" : new String(raw, StandardCharsets.UTF_8);
         }
     }
 

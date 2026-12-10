@@ -1,17 +1,20 @@
 package com.g2rain.iam.wecom;
 
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.common.json.JsonCodec;
+import com.g2rain.common.json.JsonCodecFactory;
 import com.g2rain.common.utils.Strings;
 import com.g2rain.iam.enums.IamErrorCode;
 import org.slf4j.Logger;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 
 import java.net.URI;
+import java.util.Objects;
 
 /**
  * 企业微信 qyapi 公共 HTTP 与 JSON 解析工具
@@ -19,6 +22,7 @@ import java.net.URI;
 final class WeComQyApiSupport {
 
     static final String API = "https://qyapi.weixin.qq.com/cgi-bin";
+    private static final JsonCodec JSON = JsonCodecFactory.instance();
 
     private WeComQyApiSupport() {
     }
@@ -26,14 +30,13 @@ final class WeComQyApiSupport {
     static JsonNode getJson(
         Logger log,
         RestClient restClient,
-        ObjectMapper objectMapper,
         String url,
         IamErrorCode failure
     ) {
         try {
             String body = restClient.get().uri(URI.create(url)).retrieve()
                 .body(String.class);
-            return parseAndValidate(log, objectMapper, body, failure);
+            return parseAndValidate(log, body, failure);
         } catch (RestClientException exception) {
             log.warn("[wecom] GET request failed", exception);
             throw new BusinessException(failure);
@@ -43,7 +46,6 @@ final class WeComQyApiSupport {
     static JsonNode postJson(
         Logger log,
         RestClient restClient,
-        ObjectMapper objectMapper,
         String url,
         JsonNode request,
         IamErrorCode failure
@@ -53,7 +55,7 @@ final class WeComQyApiSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve().body(String.class);
-            return parseAndValidate(log, objectMapper, body, failure);
+            return parseAndValidate(log, body, failure);
         } catch (RestClientException exception) {
             log.warn("[wecom] POST request failed", exception);
             throw new BusinessException(failure);
@@ -62,21 +64,21 @@ final class WeComQyApiSupport {
 
     static JsonNode parseAndValidate(
         Logger log,
-        ObjectMapper objectMapper,
         String body,
         IamErrorCode failure
     ) {
         try {
-            JsonNode response = objectMapper.readTree(body == null ? "" : body);
+            JsonNode response = JSON.str2node(body == null ? "" : body);
+            if (Objects.isNull(response)) {
+                throw new BusinessException(failure);
+            }
             if (response.path("errcode").asInt(0) != 0) {
                 log.warn("[wecom] API errcode={} errmsg={}",
-                    response.path("errcode").asInt(), response.path("errmsg").asText());
+                    response.path("errcode").asInt(), response.path("errmsg").asString());
                 throw new BusinessException(failure);
             }
             return response;
-        } catch (BusinessException exception) {
-            throw exception;
-        } catch (Exception exception) {
+        } catch (JacksonException exception) {
             log.error("failed to parseAndValidate", exception);
             throw new BusinessException(failure);
         }
@@ -91,12 +93,12 @@ final class WeComQyApiSupport {
     }
 
     static String textAny(JsonNode node, String... fields) {
-        if (node == null) {
+        if (Objects.isNull(node)) {
             return "";
         }
         for (String field : fields) {
             if (node.hasNonNull(field)) {
-                String value = node.get(field).asText();
+                String value = node.get(field).asString();
                 if (Strings.isNotBlank(value)) {
                     return value.trim();
                 }

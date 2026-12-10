@@ -1,8 +1,5 @@
 package com.g2rain.iam.wecom;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.utils.Strings;
@@ -12,6 +9,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 企业微信服务商三方应用换票适配器
@@ -27,10 +27,9 @@ public class ThirdPartyWeComLoginAdapter extends AbstractWeComLoginAdapter {
     public ThirdPartyWeComLoginAdapter(
         WeComIamProperties properties,
         @Qualifier("weComRestClient") RestClient restClient,
-        ObjectMapper objectMapper,
         WeComSuiteApiClient suiteApiClient
     ) {
-        super(properties, restClient, objectMapper);
+        super(properties, restClient);
         this.suiteApiClient = suiteApiClient;
     }
 
@@ -62,7 +61,7 @@ public class ThirdPartyWeComLoginAdapter extends AbstractWeComLoginAdapter {
     public WeComPrincipal exchangeCodeForPrincipal(String authCode, String expectedWeComUserType) {
         requireNonBlankAuthCode(authCode);
         requireThirdPartyCredentials();
-        ObjectNode request = objectMapper().createObjectNode()
+        ObjectNode request = JsonNodeFactory.instance.objectNode()
             .put("auth_code", authCode.trim());
         JsonNode response = postJson(
             UriComponentsBuilder.fromUriString(WeComQyApiSupport.API + "/service/get_login_info")
@@ -106,7 +105,7 @@ public class ThirdPartyWeComLoginAdapter extends AbstractWeComLoginAdapter {
             ok = ("member".equals(expected) && code == 1)
                 || ("admin".equals(expected) && code == 2);
         } else {
-            String actual = typeNode.asText("").trim().toLowerCase();
+            String actual = typeNode.asString("").trim().toLowerCase();
             ok = expected.equals(actual)
                 || ("member".equals(expected) && ("1".equals(actual) || "member".equals(actual)))
                 || ("admin".equals(expected) && ("2".equals(actual) || "admin".equals(actual)));

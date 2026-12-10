@@ -15,8 +15,7 @@ import com.g2rain.common.utils.Strings;
 import com.g2rain.iam.dingtalk.DingTalkContactClient;
 import com.g2rain.iam.enums.IamErrorCode;
 import jakarta.annotation.Resource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -29,10 +28,9 @@ import java.util.Set;
 /**
  * 钉钉通讯录同步实现。
  */
+@Slf4j
 @Service
 public class DingTalkContactSyncServiceImpl implements IdpContactSyncService {
-
-    private static final Logger log = LoggerFactory.getLogger(DingTalkContactSyncServiceImpl.class);
 
     @Resource
     private DingTalkContactClient dingTalkContactClient;

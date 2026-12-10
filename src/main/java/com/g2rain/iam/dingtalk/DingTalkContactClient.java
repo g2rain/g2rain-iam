@@ -1,36 +1,39 @@
 package com.g2rain.iam.dingtalk;
 
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.exception.SystemErrorCode;
+import com.g2rain.common.json.JsonCodec;
+import com.g2rain.common.json.JsonCodecFactory;
 import com.g2rain.common.utils.Strings;
 import com.g2rain.iam.config.DingTalkIamProperties;
 import com.g2rain.iam.enums.IamErrorCode;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 钉钉通讯录 OpenAPI 客户端。
  */
+@Slf4j
 @Component
 public class DingTalkContactClient {
 
-    private static final Logger log = LoggerFactory.getLogger(DingTalkContactClient.class);
     private static final String ACCESS_TOKEN_URL = "https://api.dingtalk.com/v1.0/oauth2/accessToken";
     private static final String LIST_SUB_DEPT_URL = "https://oapi.dingtalk.com/topapi/v2/department/listsub";
     private static final String LIST_USER_URL = "https://oapi.dingtalk.com/topapi/v2/user/list";
@@ -39,7 +42,7 @@ public class DingTalkContactClient {
 
     private final DingTalkIamProperties dingTalkIamProperties;
     private final RestClient restClient;
-    private final ObjectMapper objectMapper;
+    private static final JsonCodec JSON = JsonCodecFactory.instance();
     private final Map<String, CachedToken> tokenCache = new ConcurrentHashMap<>();
     private final DingTalkTopApiRateLimiter rateLimiter;
 
@@ -48,12 +51,10 @@ public class DingTalkContactClient {
 
     public DingTalkContactClient(
         DingTalkIamProperties dingTalkIamProperties,
-        @Qualifier("dingTalkRestClient") RestClient dingTalkRestClient,
-        ObjectMapper objectMapper
+        @Qualifier("dingTalkRestClient") RestClient dingTalkRestClient
     ) {
         this.dingTalkIamProperties = dingTalkIamProperties;
         this.restClient = dingTalkRestClient;
-        this.objectMapper = objectMapper;
         this.rateLimiter = new DingTalkTopApiRateLimiter(contactSync().getQps());
     }
 
@@ -167,7 +168,7 @@ public class DingTalkContactClient {
         boolean hasMore = true;
         int pageSize = contactSync().getUserPageSize();
         while (hasMore) {
-            ObjectNode body = objectMapper.createObjectNode();
+            ObjectNode body = JsonNodeFactory.instance.objectNode();
             body.put("dept_id", deptId);
             body.put("cursor", cursor);
             body.put("size", pageSize);
@@ -195,7 +196,7 @@ public class DingTalkContactClient {
 
     public UserDetail getUserDetail(String accessToken, String userId) {
         fetchStatsAccumulator.incrementUserDetailApiCalls();
-        ObjectNode body = objectMapper.createObjectNode();
+        ObjectNode body = JsonNodeFactory.instance.objectNode();
         body.put("userid", userId);
         body.put("language", "zh_CN");
         JsonNode response = postTopApi(GET_USER_URL, accessToken, body);
@@ -268,17 +269,20 @@ public class DingTalkContactClient {
         if (cached != null && cached.isValid()) {
             return cached.accessToken();
         }
-        ObjectNode body = objectMapper.createObjectNode();
+        ObjectNode body = JsonNodeFactory.instance.objectNode();
         body.put("appKey", credential.getClientId());
         body.put("appSecret", credential.getClientSecret());
         try {
             String responseBody = restClient.post()
                 .uri(ACCESS_TOKEN_URL)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(body.toString())
+                .body(Objects.requireNonNullElse(JSON.obj2str(body), "{}"))
                 .retrieve()
                 .body(String.class);
-            JsonNode json = objectMapper.readTree(responseBody);
+            JsonNode json = JSON.str2node(responseBody);
+            if (Objects.isNull(json)) {
+                throw new BusinessException(IamErrorCode.DINGTALK_CONTACT_ACCESS_TOKEN_FAILED);
+            }
             String accessToken = textOrNull(json, "accessToken");
             if (Strings.isBlank(accessToken)) {
                 throw new BusinessException(IamErrorCode.DINGTALK_CONTACT_ACCESS_TOKEN_FAILED);
@@ -286,14 +290,14 @@ public class DingTalkContactClient {
             long expireIn = json.path("expireIn").asLong(7200L);
             tokenCache.put(cacheKey, new CachedToken(accessToken, System.currentTimeMillis() + (expireIn - 120) * 1000));
             return accessToken;
-        } catch (RestClientException | java.io.IOException e) {
+        } catch (RestClientException | JacksonException e) {
             log.error("dingtalk access token failed bindMode={}", bindMode, e);
             throw new BusinessException(IamErrorCode.DINGTALK_CONTACT_ACCESS_TOKEN_FAILED);
         }
     }
 
     private void collectDepartments(String accessToken, long parentDeptId, List<DepartmentInfo> result) {
-        ObjectNode body = objectMapper.createObjectNode();
+        ObjectNode body = JsonNodeFactory.instance.objectNode();
         body.put("dept_id", parentDeptId);
         JsonNode response = postTopApi(LIST_SUB_DEPT_URL, accessToken, body);
         fetchStatsAccumulator.incrementDeptListApiCalls();
@@ -323,10 +327,13 @@ public class DingTalkContactClient {
                 String responseBody = restClient.post()
                     .uri(url + "?access_token=" + accessToken)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(body.toString())
+                    .body(Objects.requireNonNullElse(JSON.obj2str(body), "{}"))
                     .retrieve()
                     .body(String.class);
-                JsonNode json = objectMapper.readTree(responseBody);
+                JsonNode json = JSON.str2node(responseBody);
+                if (Objects.isNull(json)) {
+                    throw new BusinessException(IamErrorCode.DINGTALK_CONTACT_FETCH_FAILED);
+                }
                 int errCode = json.path("errcode").asInt(0);
                 if (errCode == 0) {
                     return json;
@@ -336,7 +343,7 @@ public class DingTalkContactClient {
                     sleepBackoff(sync.getRetryBackoffMs(), attempt);
                     continue;
                 }
-                log.error("dingtalk topapi failed url={} errcode={} errmsg={}", url, errCode, json.path("errmsg").asText());
+                log.error("dingtalk topapi failed url={} errcode={} errmsg={}", url, errCode, json.path("errmsg").asString());
                 throw new BusinessException(IamErrorCode.DINGTALK_CONTACT_FETCH_FAILED);
             } catch (RestClientResponseException e) {
                 if (attempt < maxAttempts) {
@@ -352,9 +359,8 @@ public class DingTalkContactClient {
                 if (attempt < maxAttempts) {
                     retryCount++;
                     sleepBackoff(sync.getRetryBackoffMs(), attempt);
-                    continue;
                 }
-            } catch (java.io.IOException e) {
+            } catch (JacksonException e) {
                 if (attempt < maxAttempts) {
                     retryCount++;
                     sleepBackoff(sync.getRetryBackoffMs(), attempt);
@@ -424,7 +430,7 @@ public class DingTalkContactClient {
         if (value.isMissingNode() || value.isNull()) {
             return null;
         }
-        String text = value.asText();
+        String text = value.asString();
         return Strings.isBlank(text) ? null : text;
     }
 

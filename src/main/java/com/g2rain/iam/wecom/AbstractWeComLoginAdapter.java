@@ -1,43 +1,37 @@
 package com.g2rain.iam.wecom;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.utils.Strings;
 import com.g2rain.iam.config.WeComIamProperties;
 import com.g2rain.iam.enums.IamErrorCode;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
 
 /**
  * 企业微信登录换票适配器抽象实现，封装公共 HTTP 逻辑
  */
+@Slf4j
 public abstract class AbstractWeComLoginAdapter implements WeComLoginAdapter {
-
-    private static final Logger log = LoggerFactory.getLogger(AbstractWeComLoginAdapter.class);
 
     protected final WeComIamProperties properties;
     private final RestClient restClient;
-    private final ObjectMapper objectMapper;
 
     protected AbstractWeComLoginAdapter(
         WeComIamProperties properties,
-        @Qualifier("weComRestClient") RestClient restClient,
-        ObjectMapper objectMapper
+        @Qualifier("weComRestClient") RestClient restClient
     ) {
         this.properties = properties;
         this.restClient = restClient;
-        this.objectMapper = objectMapper;
     }
 
     protected JsonNode getJson(String url, IamErrorCode failure) {
-        return WeComQyApiSupport.getJson(log, restClient, objectMapper, url, failure);
+        return WeComQyApiSupport.getJson(log, restClient, url, failure);
     }
 
     protected JsonNode postJson(String url, JsonNode request, IamErrorCode failure) {
-        return WeComQyApiSupport.postJson(log, restClient, objectMapper, url, request, failure);
+        return WeComQyApiSupport.postJson(log, restClient, url, request, failure);
     }
 
     protected static String textAny(JsonNode node, String... fields) {
@@ -52,9 +46,5 @@ public abstract class AbstractWeComLoginAdapter implements WeComLoginAdapter {
         if (Strings.isBlank(authCode)) {
             throw new BusinessException(IamErrorCode.WECOM_TOKEN_EXCHANGE_FAILED);
         }
-    }
-
-    protected ObjectMapper objectMapper() {
-        return objectMapper;
     }
 }

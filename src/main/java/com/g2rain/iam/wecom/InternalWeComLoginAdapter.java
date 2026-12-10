@@ -1,35 +1,31 @@
 package com.g2rain.iam.wecom;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.utils.Strings;
 import com.g2rain.iam.config.WeComIamProperties;
 import com.g2rain.iam.enums.IamErrorCode;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.JsonNode;
 
 /**
  * 企业微信企业内部自建应用换票适配器
  */
+@Slf4j
 @Component
 public class InternalWeComLoginAdapter extends AbstractWeComLoginAdapter {
 
-    private static final Logger log = LoggerFactory.getLogger(InternalWeComLoginAdapter.class);
-    private static final String AUTHORIZE_URL =
-        "https://open.work.weixin.qq.com/wwopen/sso/qrConnect";
+    private static final String AUTHORIZE_URL = "https://open.work.weixin.qq.com/wwopen/sso/qrConnect";
 
     public InternalWeComLoginAdapter(
         WeComIamProperties properties,
-        @Qualifier("weComRestClient") RestClient restClient,
-        ObjectMapper objectMapper
+        @Qualifier("weComRestClient") RestClient restClient
     ) {
-        super(properties, restClient, objectMapper);
+        super(properties, restClient);
     }
 
     @Override

@@ -1,6 +1,5 @@
 package com.g2rain.iam.dingtalk;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.iam.config.DingTalkIamProperties;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -17,9 +16,8 @@ import org.springframework.web.client.RestClient;
 public class ThirdPartyDingTalkLoginAdapter extends AbstractDingTalkLoginAdapter {
 
     public ThirdPartyDingTalkLoginAdapter(DingTalkIamProperties dingTalkIamProperties,
-                                          @Qualifier("dingTalkRestClient") RestClient dingTalkRestClient,
-                                          ObjectMapper objectMapper) {
-        super(dingTalkIamProperties, dingTalkRestClient, objectMapper);
+                                          @Qualifier("dingTalkRestClient") RestClient dingTalkRestClient) {
+        super(dingTalkIamProperties, dingTalkRestClient);
     }
 
     @Override

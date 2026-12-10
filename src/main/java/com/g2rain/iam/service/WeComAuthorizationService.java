@@ -1,7 +1,5 @@
 package com.g2rain.iam.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationRevokeDto;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationUpsertDto;
 import com.g2rain.basis.enums.IdpApplicationAuthorizationStatus;
@@ -21,9 +19,12 @@ import com.g2rain.iam.wecom.WeComCredentialCipher;
 import com.g2rain.iam.wecom.WeComSuiteApiClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * 企业微信第三方应用授权事件处理：suite_ticket、安装/变更授权与取消授权。
@@ -99,7 +100,7 @@ public class WeComAuthorizationService {
         dto.setCredentialCiphertext(credentialCipher.encrypt(permanentCode));
         dto.setCredentialKeyId(properties.getCredential().getKeyId());
         dto.setAuthorizedAt(LocalDateTime.now());
-        ObjectNode sanitized = response.deepCopy();
+        ObjectNode sanitized = (ObjectNode) response.deepCopy();
         sanitized.remove("permanent_code");
         dto.setRawAuthorization(sanitized.toString());
         Result<Long> result = authorizationClient.upsert(dto);
@@ -137,7 +138,7 @@ public class WeComAuthorizationService {
     }
 
     private static String text(JsonNode node, String field) {
-        return node != null && node.hasNonNull(field)
-            ? node.get(field).asText().trim() : "";
+        return Objects.nonNull(node) && node.hasNonNull(field)
+            ? node.get(field).asString().trim() : "";
     }
 }

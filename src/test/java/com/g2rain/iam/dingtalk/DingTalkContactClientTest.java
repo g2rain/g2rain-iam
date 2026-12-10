@@ -1,7 +1,5 @@
 package com.g2rain.iam.dingtalk;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.iam.config.DingTalkIamProperties;
@@ -9,6 +7,8 @@ import com.g2rain.iam.enums.IamErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
 
@@ -26,7 +26,7 @@ class DingTalkContactClientTest {
         properties.getInternal().setClientId("ding-internal-client");
         properties.getInternal().setClientSecret("secret");
         properties.getInternal().setCorpId("corp-internal");
-        client = new DingTalkContactClient(properties, RestClient.builder().build(), new ObjectMapper());
+        client = new DingTalkContactClient(properties, RestClient.builder().build());
     }
 
     @Test
@@ -72,9 +72,8 @@ class DingTalkContactClientTest {
     }
 
     @Test
-    void parseUserSummary_shouldReadUnionIdAndDeptIds() throws Exception {
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode item = mapper.createObjectNode();
+    void parseUserSummary_shouldReadUnionIdAndDeptIds() {
+        ObjectNode item = JsonNodeFactory.instance.objectNode();
         item.put("userid", "userid-1");
         item.put("unionid", "union-1");
         item.put("name", "张三");

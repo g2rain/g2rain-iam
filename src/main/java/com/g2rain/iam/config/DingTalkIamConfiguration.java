@@ -1,6 +1,5 @@
 package com.g2rain.iam.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.g2rain.common.utils.Strings;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
@@ -11,7 +10,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.converter.ByteArrayHttpMessageConverter;
 import org.springframework.http.converter.ResourceHttpMessageConverter;
 import org.springframework.http.converter.StringHttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -19,7 +20,7 @@ import java.util.List;
 
 /**
  * 钉钉 IAM 配置类
- * 功能：注册钉钉换票所需的 RestClient、ObjectMapper 等 Bean
+ * 功能：注册钉钉换票所需的 RestClient（String + Jackson JsonNode）。
  *
  * @author Alpha
  */
@@ -36,11 +37,8 @@ public class DingTalkIamConfiguration {
      * @return 启动回调
      */
     @Bean
-    public ApplicationRunner logIamDingTalkStartupProperties(
-        DingTalkIamProperties dingTalk,
-        IamAccessProperties iamAccess
-    ) {
-        return args -> {
+    public ApplicationRunner logIamDingTalkStartupProperties(DingTalkIamProperties dingTalk, IamAccessProperties iamAccess) {
+        return _ -> {
             log.info(
                 "[iam-startup] iam baseUrl={} platformBaseUrl={} brandName={} dingtalk callback={} loginPageBindMode={} sessionCookieSecure={} sessionCookieSameSite={}",
                 nullToEmpty(iamAccess.getBaseUrl()),
@@ -79,17 +77,7 @@ public class DingTalkIamConfiguration {
     }
 
     /**
-     * 钉钉换票 JSON 解析用 ObjectMapper
-     *
-     * @return ObjectMapper 实例
-     */
-    @Bean
-    public ObjectMapper objectMapper() {
-        return new ObjectMapper();
-    }
-
-    /**
-     * 钉钉 OpenAPI 专用 RestClient（不含 Jackson，按字节流读写 JSON 文本）
+     * 钉钉 OpenAPI 专用 RestClient（String 文本 + Jackson JsonNode）
      *
      * @return RestClient 实例
      */
@@ -107,6 +95,7 @@ public class DingTalkIamConfiguration {
             .disableDefaults()
             .configureMessageConvertersList(converters -> {
                 converters.add(strings);
+                converters.add(new JacksonJsonHttpMessageConverter(JsonMapper.builder().build()));
                 converters.add(new ByteArrayHttpMessageConverter());
                 converters.add(new ResourceHttpMessageConverter());
             })
