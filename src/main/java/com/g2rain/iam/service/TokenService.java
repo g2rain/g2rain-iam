@@ -378,6 +378,10 @@ public class TokenService {
 
             String payload = signedJWT.getJWTClaimsSet().toString();
             TokenJWTPayload body = jsonCodec.str2obj(payload, TokenJWTPayload.class);
+            // 载荷空白或 JSON null，令牌无效
+            if (Objects.isNull(body)) {
+                throw new BusinessException(SystemErrorCode.PARAM_VAL_INVALID, "token");
+            }
             if (!IamUtils.matches(body.getClientPublicKey(), jwk)) {
                 throw new BusinessException(IamErrorCode.TOKEN_DPOP_KEY_MISMATCH);
             }
@@ -569,6 +573,10 @@ public class TokenService {
 
             String payloadStr = signedJWT.getJWTClaimsSet().toString();
             TokenJWTPayload body = jsonCodec.str2obj(payloadStr, TokenJWTPayload.class);
+            // 载荷空白或 JSON null，令牌无效
+            if (Objects.isNull(body)) {
+                throw new BusinessException(SystemErrorCode.PARAM_VAL_INVALID, "token");
+            }
             if (SessionType.isAnonymous(body.getSessionType())) {
                 throw new BusinessException(IamErrorCode.ANONYMOUS_EXCHANGE_NOT_ALLOWED);
             }
@@ -890,12 +898,18 @@ public class TokenService {
                 if (Strings.isBlank(s)) {
                     throw new BusinessException(SystemErrorCode.AUTH_CODE_INVALID, code);
                 }
+                AuthorizationCodeDto dto;
                 try {
-                    return jsonCodec.str2obj(s, AuthorizationCodeDto.class);
+                    dto = jsonCodec.str2obj(s, AuthorizationCodeDto.class);
                 } catch (RuntimeException e) {
                     log.warn("authorization code payload deserialize failed after consume, key={}", redisKey, e);
                     throw new BusinessException(SystemErrorCode.AUTH_CODE_INVALID, code);
                 }
+                // 字面量 null 不是授权码
+                if (Objects.isNull(dto)) {
+                    throw new BusinessException(SystemErrorCode.AUTH_CODE_INVALID, code);
+                }
+                return dto;
             }
             default -> {
             }
@@ -977,6 +991,10 @@ public class TokenService {
                 throw new BusinessException(IamErrorCode.DINGTALK_PASSPORT_BIND_UNAUTHORIZED);
             }
             TokenJWTPayload body = jsonCodec.str2obj(signedJWT.getJWTClaimsSet().toString(), TokenJWTPayload.class);
+            // 载荷空白或 JSON null，令牌无效
+            if (Objects.isNull(body)) {
+                throw new BusinessException(IamErrorCode.DINGTALK_PASSPORT_BIND_UNAUTHORIZED);
+            }
             Long expireAt = body.getExpireAt();
             if (Objects.isNull(expireAt) || expireAt < Instant.now().getEpochSecond()) {
                 throw new BusinessException(IamErrorCode.REFRESH_TOKEN_EXPIRED);
