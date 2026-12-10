@@ -276,7 +276,7 @@ public class DingTalkContactClient {
             String responseBody = restClient.post()
                 .uri(ACCESS_TOKEN_URL)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Objects.requireNonNullElse(JSON.obj2str(body), "{}"))
+                .body(JSON.obj2str(body))
                 .retrieve()
                 .body(String.class);
             JsonNode json = JSON.str2node(responseBody);
@@ -327,7 +327,7 @@ public class DingTalkContactClient {
                 String responseBody = restClient.post()
                     .uri(url + "?access_token=" + accessToken)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Objects.requireNonNullElse(JSON.obj2str(body), "{}"))
+                    .body(JSON.obj2str(body))
                     .retrieve()
                     .body(String.class);
                 JsonNode json = JSON.str2node(responseBody);

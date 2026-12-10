@@ -181,7 +181,7 @@ public abstract class AbstractDingTalkLoginAdapter implements DingTalkLoginAdapt
         try {
             ObjectNode node = JsonNodeFactory.instance.objectNode();
             fields.accept(node);
-            return Objects.requireNonNullElse(JSON.obj2str(node), "{}");
+            return JSON.obj2str(node);
         } catch (JacksonException e) {
             log.error("failed to jsonBody", e);
             throw new BusinessException(failureCode);

@@ -68,7 +68,7 @@ final class WeComQyApiSupport {
         IamErrorCode failure
     ) {
         try {
-            JsonNode response = JSON.str2node(body == null ? "" : body);
+            JsonNode response = JSON.str2node(body);
             if (Objects.isNull(response)) {
                 throw new BusinessException(failure);
             }
