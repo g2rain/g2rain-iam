@@ -8,7 +8,7 @@
 | `service/idp/sync` | IdP 通讯录同步编排 |
 | `dingtalk` | 钉钉适配、API、限流和身份解析 |
 | `wecom` | 企业微信适配、回调密码学和凭据保护 |
-| `client` | 与 Basis 等平台服务的 Feign 契约 |
+| `client` | 与 Basis 等平台服务的 HTTP Service 契约 |
 | `filters` | Token 端点 DPoP 和请求上下文校验 |
 | `config` | IAM、IdP、Token key、Redis、Web 和观测配置 |
 | `dto` / `vo` | 边界输入输出模型 |

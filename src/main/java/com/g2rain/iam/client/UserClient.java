@@ -1,11 +1,11 @@
 package com.g2rain.iam.client;
 
 import com.g2rain.basis.api.UserApi;
-import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.service.annotation.HttpExchange;
 
 /**
  * Basis user Feign 客户端。
  */
-@FeignClient(name = "g2rain-basis", contextId = "userClient", path = "/user")
+@HttpExchange("/user")
 public interface UserClient extends UserApi {
 }

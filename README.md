@@ -14,7 +14,7 @@
 
 G2rain 是面向企业的开源智能体平台：现有 SaaS 基座、知识库、智能体平台和应用开发/部署能力均已开源；商业化能力仍在规划。`g2rain-iam` 只是其中的统一身份入口、授权服务与 Token 中心，不代表平台整体能力。
 
-统一身份认证与授权微服务，在浏览器侧提供登录、注册与授权确认等页面交互；在协议侧提供授权码换令牌与访问令牌发放能力，并结合 DPoP 执行令牌请求校验；通过 OpenFeign 调用 g2rain-basis-api 完成通行证、用户、应用等域数据协同
+统一身份认证与授权微服务，在浏览器侧提供登录、注册与授权确认等页面交互；在协议侧提供授权码换令牌与访问令牌发放能力，并结合 DPoP 执行令牌请求校验；通过 HTTP Service 调用 g2rain-basis-api 完成通行证、用户、应用等域数据协同
 
 [官网](https://www.g2rain.com) · [Issues](https://github.com/g2rain/g2rain/issues) · [Discussions](https://github.com/g2rain/g2rain/discussions)
 
@@ -48,7 +48,7 @@ G2rain 是面向企业的开源智能体平台：现有 SaaS 基座、知识库�
 
 ## 项目简介
 
-统一身份认证与授权微服务，在浏览器侧提供登录、注册与授权确认等页面交互；在协议侧提供授权码换令牌与访问令牌发放能力，并结合 DPoP 执行令牌请求校验；通过 OpenFeign 调用 g2rain-basis-api 完成通行证、用户、应用等域数据协同
+统一身份认证与授权微服务，在浏览器侧提供登录、注册与授权确认等页面交互；在协议侧提供授权码换令牌与访问令牌发放能力，并结合 DPoP 执行令牌请求校验；通过 HTTP Service 调用 g2rain-basis-api 完成通行证、用户、应用等域数据协同
 
 ## 平台定位
 
@@ -131,7 +131,7 @@ flowchart TD
 - 后端框架：`Spring Boot 4.1.2`、`Spring Cloud 2025.1.4`
 - 服务治理：`Nacos Discovery`、`Nacos Config`
 - 数据与缓存：`Redis`
-- 服务调用：`OpenFeign`、`LoadBalancer`
+- 服务调用：`HTTP Service`、`LoadBalancer`
 - 安全与签名：`Nimbus JOSE JWT`、ECDSA、DPoP
 - 页面渲染：`Thymeleaf`
 - 可观测：`Actuator`、`OpenTelemetry`、`Micrometer Tracing`
@@ -142,7 +142,7 @@ flowchart TD
 | 运行时 | Java 25、Spring Boot 4.1.2、Spring Cloud 2025.1.4 |
 | Web 视图 | Thymeleaf、thymeleaf-layout-dialect |
 | 安全与令牌 | Nimbus JOSE JWT、g2rain-starter-aegis-core |
-| 基础设施 | Redis、Nacos、OpenFeign、Spring Cloud LoadBalancer |
+| 基础设施 | Redis、Nacos、HTTP Service、Spring Cloud LoadBalancer |
 | 内部 API | g2rain-basis-api |
 | 其他 | SpringDoc OpenAPI、Micrometer Tracing、OpenTelemetry、Lombok |
 

@@ -10,4 +10,4 @@ Main Shell / Client
   → Gateway / 领域服务执行业务鉴权
 ```
 
-IAM 包含 REST/HTML Controller、认证编排、Token/会话服务、IdP 适配器、Feign 客户端和 Redis/Nacos 基础设施。它不是普通 CRUD 领域服务，也不是研发期工具。
+IAM 包含 REST/HTML Controller、认证编排、Token/会话服务、IdP 适配器、HTTP Service 客户端和 Redis/Nacos 基础设施。它不是普通 CRUD 领域服务，也不是研发期工具。

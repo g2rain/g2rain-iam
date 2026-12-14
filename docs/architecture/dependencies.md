@@ -6,4 +6,4 @@
 - Main Shell 负责浏览器入口；Gateway/领域服务负责业务请求最终鉴权。
 - 外部 IdP 是不可信网络依赖，必须处理超时、限流、伪造和重复投递。
 
-Controller 不绕过 Service 直接操作 Redis、密钥或供应商凭据。Feign DTO、Token claims 和错误码是跨仓库契约。`/internal/**` 仍需网络隔离和应用身份授权，路径名称不是安全控制。
+Controller 不绕过 Service 直接操作 Redis、密钥或供应商凭据。HTTP Service DTO、Token claims 和错误码是跨仓库契约。`/internal/**` 仍需网络隔离和应用身份授权，路径名称不是安全控制。

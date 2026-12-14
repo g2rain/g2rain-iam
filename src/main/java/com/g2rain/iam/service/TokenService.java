@@ -39,7 +39,7 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import feign.FeignException;
+import org.springframework.web.client.RestClientException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -830,7 +830,7 @@ public class TokenService {
                 return null;
             }
             return result.getData();
-        } catch (BusinessException | FeignException exception) {
+        } catch (BusinessException | RestClientException exception) {
             log.warn(
                 "Basis visitor lookup failed for organId={} reason={}",
                 organId, exception.getClass().getSimpleName()
